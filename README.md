@@ -82,7 +82,7 @@ aws amplifygen3 local run
 
 `local run` starts the Amplify backend in Docker, applies `migrations/`, and starts the Next.js dev server. Open the URL it prints (usually `http://localhost:3000`).
 
-Demo accounts are created on first **Try as teacher** / **Try as student**. Demo class code: `LIGHT1`.
+Demo accounts are created on first **Try as teacher** / **Try as student**. Demo class code: `LIGHT1`. Each demo visit resets that class to the curated seeded lesson so judges do not see leftover test lessons.
 
 Without Docker, the hosted Amplify backend is the supported path. This repo is written for the Gen 3 local stack.
 

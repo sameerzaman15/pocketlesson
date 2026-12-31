@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import { backend } from "@/lib/backend";
 import { requireUser } from "@/lib/session";
+import { sanitizeQuizQuestion } from "@/lib/urdu-glossary";
 import type { LessonCard, LessonRecord, QuizQuestion } from "@/lib/types";
 
 export default function LessonEditor() {
@@ -31,11 +32,13 @@ export default function LessonEditor() {
     setLesson(lessonRes.data as LessonRecord);
     setCards((cardsRes.data as LessonCard[]) || []);
     setQuestions(
-      ((questionsRes.data as QuizQuestion[]) || []).map((question) => ({
-        ...question,
-        choices_en: Array.isArray(question.choices_en) ? question.choices_en : [],
-        choices_ur: Array.isArray(question.choices_ur) ? question.choices_ur : [],
-      })),
+      ((questionsRes.data as QuizQuestion[]) || []).map((question) =>
+        sanitizeQuizQuestion({
+          ...question,
+          choices_en: Array.isArray(question.choices_en) ? question.choices_en : [],
+          choices_ur: Array.isArray(question.choices_ur) ? question.choices_ur : [],
+        }),
+      ),
     );
   }
 

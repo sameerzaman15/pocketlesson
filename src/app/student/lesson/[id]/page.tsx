@@ -7,6 +7,7 @@ import { backend } from "@/lib/backend";
 import { getOfflineLesson, queueAttempt, saveLessonOffline } from "@/lib/offline-store";
 import { requireUser, syncQueuedAttempts } from "@/lib/session";
 import { gradeAnswer } from "@/lib/sync-queue";
+import { sanitizeQuizQuestion } from "@/lib/urdu-glossary";
 import type { LessonCard, LessonRecord, QuizQuestion } from "@/lib/types";
 
 export default function StudentLesson() {
@@ -33,14 +34,14 @@ export default function StudentLesson() {
       if (!navigator.onLine && cached) {
         setLesson(cached.lesson);
         setCards(cached.cards);
-        setQuestions(cached.questions);
+        setQuestions(cached.questions.map(sanitizeQuizQuestion));
         setOffline(true);
         return;
       }
       if (!(await requireUser()) && cached) {
         setLesson(cached.lesson);
         setCards(cached.cards);
-        setQuestions(cached.questions);
+        setQuestions(cached.questions.map(sanitizeQuizQuestion));
         setOffline(true);
         return;
       }
@@ -50,7 +51,7 @@ export default function StudentLesson() {
       if (!lessonRes.data && cached) {
         setLesson(cached.lesson);
         setCards(cached.cards);
-        setQuestions(cached.questions);
+        setQuestions(cached.questions.map(sanitizeQuizQuestion));
         setOffline(true);
         return;
       }
@@ -60,7 +61,7 @@ export default function StudentLesson() {
       }
       setLesson(lessonRes.data as LessonRecord);
       setCards((cardsRes.data as LessonCard[]) || []);
-      setQuestions((questionsRes.data as QuizQuestion[]) || []);
+      setQuestions(((questionsRes.data as QuizQuestion[]) || []).map(sanitizeQuizQuestion));
     })();
   }, [params.id]);
 

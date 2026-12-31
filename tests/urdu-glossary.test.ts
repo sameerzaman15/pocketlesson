@@ -7,6 +7,9 @@ import {
   glossaryForNotes,
   polishLessonPack,
   replaceKnownMistranslations,
+  SCIENCE_GLOSSARY,
+  sanitizeQuizQuestion,
+  stripLeakedAnswer,
 } from "../src/lib/urdu-glossary";
 import type { LessonPack } from "../src/lib/types";
 
@@ -33,6 +36,7 @@ describe("Urdu glossary and prompt builder", () => {
     expect(prompt.system).toContain("Condensation = تکثیف");
     expect(prompt.system).toContain("Photosynthesis = ضیائی تالیف");
     expect(prompt.system).toContain("تبخیر (Evaporation)");
+    expect(prompt.system).toContain("Never append, reveal, or hint at the correct answer");
     expect(prompt.system).not.toContain("باشتگی =");
     expect(prompt.user).toBe(notes);
   });
@@ -85,6 +89,65 @@ describe("Urdu glossary and prompt builder", () => {
     expect(polished.title_ur).toContain("تبخیر (Evaporation)");
     expect(polished.title_ur).toContain("تکثیف (Condensation)");
     expect(polished.cards[0].title_ur).toContain("ضیائی تالیف (Photosynthesis)");
-    expect(cacheKeyMaterial(notes)).toContain("urdu-glossary-v1:");
+    expect(cacheKeyMaterial(notes)).toContain("urdu-glossary-v2:");
+  });
+
+  it("uses textbook weather terms and keeps drizzle distinct from rain", () => {
+    const weather = glossaryForNotes("Hail and drizzle are forms of precipitation.");
+    expect(weather.find((entry) => entry.en === "Hail")?.ur).toBe("اولے");
+    expect(weather.find((entry) => entry.en === "Drizzle")?.ur).toBe("پھوار");
+    expect(weather.find((entry) => entry.en === "Precipitation")?.ur).toBe("نزولِ آب");
+    expect(replaceKnownMistranslations("ہیل")).toBe("اولے");
+    expect(SCIENCE_GLOSSARY.length).toBeGreaterThan(90);
+  });
+});
+
+describe("quiz answer leaks", () => {
+  const question = {
+    position: 1,
+    kind: "mcq" as const,
+    prompt_en: "Which pigment captures sunlight energy?",
+    prompt_ur: "کون سا رنگدانہ سورج کی روشنی کی توانائی کو پکڑتا ہے؟ کلوروفل (Chlorophyll)",
+    choices_en: ["Chlorophyll (correct)", "Carotenoids"],
+    choices_ur: ["کلوروفل ✓", "کیروٹینوئڈز"],
+    answer_en: "Chlorophyll",
+    answer_ur: "کلوروفل",
+    concept: "Light capture",
+    source_excerpt: "Chlorophyll in leaves traps sunlight energy.",
+  };
+
+  it("strips a leaked answer from Urdu and English questions", () => {
+    expect(stripLeakedAnswer(question.prompt_ur, question)).toBe(
+      "کون سا رنگدانہ سورج کی روشنی کی توانائی کو پکڑتا ہے؟",
+    );
+    expect(
+      stripLeakedAnswer("Which pigment captures sunlight energy? Chlorophyll", question),
+    ).toBe("Which pigment captures sunlight energy?");
+  });
+
+  it("removes leaked answers and correctness markers during polishing", () => {
+    const pack: LessonPack = {
+      title_en: "Photosynthesis",
+      title_ur: "ضیائی تالیف",
+      source_text: notes,
+      cards: [],
+      questions: [question],
+    };
+    const cleaned = polishLessonPack(pack, notes).questions[0];
+    expect(cleaned.prompt_ur).toBe("کون سا رنگدانہ سورج کی روشنی (Sunlight) کی توانائی کو پکڑتا ہے؟");
+    expect(cleaned.choices_en[0]).toBe("Chlorophyll");
+    expect(cleaned.choices_ur[0]).toContain("کلوروفل");
+    expect(cleaned.answer_ur).toContain("کلوروفل");
+  });
+
+  it("keeps a clean question and a legitimate second sentence", () => {
+    const clean = "کون سا رنگدانہ سورج کی روشنی جذب کرتا ہے؟";
+    expect(stripLeakedAnswer(clean, { ...question, prompt_ur: clean })).toBe(clean);
+    const followUp = {
+      ...question,
+      prompt_en: "What is chlorophyll? Explain its role.",
+      prompt_ur: "کلوروفل کیا ہے؟ اس کا کردار بیان کریں۔",
+    };
+    expect(sanitizeQuizQuestion(followUp).prompt_ur).toBe(followUp.prompt_ur);
   });
 });

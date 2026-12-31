@@ -3,6 +3,7 @@ import { createClient } from "@aws-amplifygen3/backend-client-js";
 import { createServerAdmin } from "@aws-amplifygen3/auth-js/server";
 import { fromNodeProviderChain } from "@aws-sdk/credential-providers";
 import { DEMO_JOIN_CODE, DEMO_PACK } from "@/lib/demo-pack";
+import { DEMO_SEED_ATTEMPT_ID, staleDemoLessonIds } from "@/lib/demo-hygiene";
 import { backendEnv } from "@/lib/server-backend";
 
 const TEACHER_EMAIL = "demo-teacher@pocketlesson.app";
@@ -171,6 +172,16 @@ async function seedDemo(teacherId: string, studentId: string) {
       );
     }
   }
+
+  const classLessons = await admin.from("lessons").select("id, title_en").eq("class_id", classId);
+  for (const staleId of staleDemoLessonIds((classLessons.data as { id: string; title_en: string }[]) || [])) {
+    await admin.from("lessons").delete().eq("id", staleId);
+  }
+  await admin
+    .from("quiz_attempts")
+    .delete()
+    .eq("class_id", classId)
+    .neq("client_attempt_id", DEMO_SEED_ATTEMPT_ID);
 
   return { classId, lessonId };
 }
