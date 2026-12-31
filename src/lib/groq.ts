@@ -1,5 +1,10 @@
 import type { LessonPack } from "./types";
 import { fallbackPack } from "./fallback-pack";
+import {
+  buildLessonPrompt,
+  buildReviewPrompt,
+  polishLessonPack,
+} from "./urdu-glossary";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 export const VISION_MODEL = "qwen/qwen3.8-27b";
@@ -79,14 +84,6 @@ function parsePack(raw: string, sourceText: string): LessonPack {
   };
 }
 
-const PACK_INSTRUCTIONS = `You turn teacher notes into a bilingual micro-lesson.
-Return JSON only with keys: title_en, title_ur, cards, questions.
-cards: 4 to 6 items with title_en, title_ur, body_en, body_ur, source_excerpt, concept.
-questions: 5 to 8 items with kind ("mcq" or "short"), prompt_en, prompt_ur, choices_en, choices_ur, answer_en, answer_ur, concept, source_excerpt.
-Urdu must be proper Urdu script, not Roman Urdu.
-Every card and question must quote the source note in source_excerpt.
-Keep language suitable for secondary students in Pakistan.`;
-
 export async function extractNotesFromImage(dataUrl: string): Promise<string> {
   if (!process.env.GROQ_API_KEY) {
     if (process.env.ALLOW_AI_FALLBACK === "1") {
@@ -120,11 +117,25 @@ export async function generateLessonPack(sourceText: string): Promise<LessonPack
     }
     throw new Error("GROQ_API_KEY is not set on the server.");
   }
+  const prompt = buildLessonPrompt(sourceText);
   const content = await groqChat(TEXT_MODEL, [
-    { role: "system", content: PACK_INSTRUCTIONS },
-    { role: "user", content: sourceText },
+    { role: "system", content: prompt.system },
+    { role: "user", content: prompt.user },
   ]);
-  return parsePack(content, sourceText);
+  let pack = parsePack(content, sourceText);
+
+  try {
+    const review = buildReviewPrompt(pack, sourceText);
+    const reviewed = await groqChat(TEXT_MODEL, [
+      { role: "system", content: review.system },
+      { role: "user", content: review.user },
+    ]);
+    pack = parsePack(reviewed, sourceText);
+  } catch {
+    // Keep the first pack if the review pass fails; glossary polish still runs.
+  }
+
+  return polishLessonPack(pack, sourceText);
 }
 
 export async function generateReteachPlan(concept: string, misses: string[]) {
@@ -140,7 +151,7 @@ export async function generateReteachPlan(concept: string, misses: string[]) {
     {
       role: "system",
       content:
-        'Write a 5-minute reteach plan. Return JSON {"concept","minutes":5,"plan_en","plan_ur"}. Urdu in Urdu script.',
+        'Write a 5-minute reteach plan. Return JSON {"concept","minutes":5,"plan_en","plan_ur"}. Urdu in Urdu script, using Punjab/Federal textbook science terms. Photosynthesis is ضیائی تالیف, evaporation تبخیر, condensation تکثیف. On first use, write UrduTerm (EnglishTerm).',
     },
     {
       role: "user",

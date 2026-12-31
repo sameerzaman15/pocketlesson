@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { extractNotesFromImage, generateLessonPack } from "@/lib/groq";
 import { sha256Hex } from "@/lib/hash";
 import { userClient } from "@/lib/server-backend";
+import { cacheKeyMaterial, polishLessonPack } from "@/lib/urdu-glossary";
+import type { LessonPack } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -63,7 +65,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const contentHash = await sha256Hex(sourceText);
+    const contentHash = await sha256Hex(cacheKeyMaterial(sourceText));
     const cached = await client
       .from("generation_cache")
       .select("pack")
@@ -71,7 +73,7 @@ export async function POST(request: Request) {
       .maybeSingle();
     if (cached.data?.pack) {
       return NextResponse.json({
-        pack: cached.data.pack,
+        pack: polishLessonPack(cached.data.pack as LessonPack, sourceText),
         source_text: sourceText,
         source_kind: sourceKind,
         cached: true,
