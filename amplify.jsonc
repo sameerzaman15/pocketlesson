@@ -1,0 +1,35 @@
+{
+  "name": "pocketlesson",
+  "env": {
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "PocketLesson",
+          "emailAndPassword": {
+            "enabled": true,
+            "minPasswordLength": 8
+          }
+        }
+      }
+    },
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "PocketLesson",
+      "emailAndPassword": {
+        "enabled": true,
+        "minPasswordLength": 8
+      },
+      "trustedOrigins": [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"
+      ]
+    }
+  }
+}

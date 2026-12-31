@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f6f0e6;
+  --ink: #1d2a24;
+  --leaf: #1f6b4a;
+  --leaf-dark: #154833;
+  --clay: #c45c26;
+  --card: #fffdf8;
+  --line: #e2d6c4;
+  --muted: #5d6b63;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-leaf: var(--leaf);
+  --color-clay: var(--clay);
+  --font-sans: var(--font-sans);
+  --font-urdu: var(--font-urdu);
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans), "Segoe UI", sans-serif;
+}
+
+.urdu {
+  font-family: var(--font-urdu), "Noto Nastaliq Urdu", serif;
+  direction: rtl;
+  text-align: right;
+  line-height: 2;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1.1rem;
+  box-shadow: 0 8px 24px rgba(29, 42, 36, 0.05);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0.7rem 1.1rem;
+  font-weight: 650;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--leaf);
+  color: white;
+}
+
+.btn-secondary {
+  background: white;
+  color: var(--leaf-dark);
+  border: 1px solid var(--line);
+}
+
+.field {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 0.85rem;
+  padding: 0.75rem 0.9rem;
+}
